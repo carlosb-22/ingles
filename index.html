@@ -39,7 +39,18 @@
   }
   .page-dot.dragging { transition: none; cursor: grabbing; }
 
-  .toolbar { display: flex; justify-content: flex-end; margin-top: 14px; }
+  .toolbar { display: flex; justify-content: flex-end; align-items: center; gap: 16px; margin-top: 14px; }
+  .tool-btn {
+    font: inherit;
+    font-size: 13px;
+    padding: 7px 12px;
+    border-radius: 8px;
+    border: 1px solid #d6dae1;
+    background: #fff;
+    color: #3b4a66;
+    cursor: pointer;
+  }
+  .tool-btn:hover { background: #f5f6f8; }
   .voice { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #5b6270; }
   .voice select {
     font: inherit;
@@ -164,6 +175,7 @@
   <h1>Word List</h1>
   <p class="hint">Haz clic en una palabra para escucharla. Toca la transcripción para editarla.</p>
   <div class="toolbar">
+    <button class="tool-btn" id="exportBtn">Descargar words.json</button>
     <label class="voice">
       <span>Voz</span>
       <select id="voiceSelect"></select>
@@ -223,26 +235,50 @@ function totalPages() {
   return Math.max(1, Math.ceil(words.length / PER_PAGE));
 }
 
+let serverMode = false;
+
 async function loadWords() {
   try {
     const res = await fetch('/api/words');
     if (!res.ok) throw new Error(res.status);
     words = await res.json();
+    serverMode = true;
   } catch (e) {
-    grid.innerHTML = '<div class="notice">No se pudieron cargar las palabras. Ejecuta <code>node server.js</code> en la carpeta del proyecto y abre <code>http://localhost:3000</code>.</div>';
-    prevBtn.disabled = nextBtn.disabled = true;
-    return;
+    try {
+      const res = await fetch('words.json');
+      if (!res.ok) throw new Error(res.status);
+      words = await res.json();
+      const local = localStorage.getItem('words');
+      if (local) words = JSON.parse(local);
+    } catch (err) {
+      grid.innerHTML = '<div class="notice">No se pudieron cargar las palabras. Revisa que <code>words.json</code> esté en la misma carpeta que esta página.</div>';
+      prevBtn.disabled = nextBtn.disabled = true;
+      return;
+    }
   }
   page = Math.min(page, totalPages());
   render();
 }
 
 async function saveWords() {
-  await fetch('/api/words', {
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(words, null, 2)
-  });
+  if (serverMode) {
+    await fetch('/api/words', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(words, null, 2)
+    });
+    return;
+  }
+  localStorage.setItem('words', JSON.stringify(words));
+}
+
+function exportWords() {
+  const blob = new Blob([JSON.stringify(words, null, 2) + '\n'], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'words.json';
+  a.click();
+  URL.revokeObjectURL(a.href);
 }
 
 function render() {
@@ -321,6 +357,7 @@ function currentVoice() {
 
 speechSynthesis.onvoiceschanged = fillVoices;
 voiceSelect.addEventListener('change', () => localStorage.setItem('voiceName', voiceSelect.value));
+document.getElementById('exportBtn').addEventListener('click', exportWords);
 fillVoices();
 
 function speak(word, btn) {
