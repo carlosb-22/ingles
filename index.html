@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Unit 1 · Word List</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  [hidden] { display: none !important; }
+  body {
+    font-family: "Inter", "Segoe UI", system-ui, sans-serif;
+    background: #f5f6f8;
+    color: #14161a;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+  .wrap { width: 100%; max-width: 980px; margin: 0 auto; padding: 0 28px; }
+
+  header { padding-top: 48px; }
+  h1 { font-size: 34px; font-weight: 700; letter-spacing: -0.5px; }
+  .hint { font-size: 14px; color: #6b7280; margin-top: 8px; }
+  .progress { position: relative; height: 3px; background: #e2e5ea; border-radius: 2px; margin-top: 26px; margin-bottom: 36px; }
+  .progress span { display: block; height: 100%; background: #3b6fd8; border-radius: 2px; transition: width .3s ease; }
+  .page-dot {
+    position: absolute;
+    top: 50%;
+    left: 0;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: #3b6fd8;
+    transform: translate(-50%, -50%);
+    transition: left .3s ease;
+    box-shadow: 0 0 0 4px #f5f6f8;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+  }
+  .page-dot.dragging { transition: none; cursor: grabbing; }
+
+  .toolbar { display: flex; justify-content: flex-end; margin-top: 14px; }
+  .voice { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #5b6270; }
+  .voice select {
+    font: inherit;
+    font-size: 13px;
+    padding: 8px 10px;
+    border: 1px solid #d6dae1;
+    border-radius: 8px;
+    background: #fff;
+    max-width: 240px;
+    outline: none;
+  }
+
+  main { flex: 1; padding: 0 0 110px; }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+  }
+  .card {
+    position: relative;
+    background: #fff;
+    border: 1px solid #e8eaee;
+    border-radius: 12px;
+    padding: 20px 24px 22px;
+    box-shadow: 0 1px 2px rgba(16,24,40,.04);
+    transition: box-shadow .2s, transform .2s, border-color .2s;
+  }
+  .card:hover { box-shadow: 0 6px 18px rgba(16,24,40,.08); border-color: #d6dae1; transform: translateY(-1px); }
+  .num { font-size: 12px; font-weight: 600; color: #3b6fd8; font-variant-numeric: tabular-nums; }
+  .line { margin-top: 8px; }
+  .word {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font: inherit;
+    font-size: 32px;
+    font-weight: 700;
+    letter-spacing: -0.4px;
+    color: #14161a;
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+  }
+  .word::after {
+    content: "";
+    width: 9px; height: 9px;
+    border-radius: 50%;
+    background: #3b6fd8;
+    opacity: 0;
+    transform: scale(.6);
+    transition: opacity .2s, transform .2s;
+  }
+  .word:hover { color: #3b6fd8; }
+  .word:hover::after { opacity: 1; transform: scale(1); }
+  .word.playing::after { opacity: 1; transform: scale(1); animation: pulse 1s infinite; }
+  @keyframes pulse { 50% { opacity: .3; } }
+  .pron {
+    display: inline-block;
+    font-size: 17px;
+    font-style: italic;
+    color: #8a909b;
+    border-radius: 5px;
+    padding: 2px 6px;
+    margin-left: -6px;
+    outline: none;
+    border: 1px solid transparent;
+    transition: border-color .15s, background .15s;
+    min-width: 40px;
+  }
+  .pron.alt { display: block; width: max-content; margin-top: 4px; font-size: 15px; color: #a9aeb7; }
+  .pron:hover { border-color: #e2e5ea; }
+  .pron:focus { background: #eef3fd; border-color: #3b6fd8; color: #14161a; }
+  .pron:empty::before { content: attr(data-placeholder); color: #c0c5cd; }
+
+  .notice {
+    grid-column: 1 / -1;
+    background: #fff8e6;
+    border: 1px solid #f3d98b;
+    color: #7a5a00;
+    border-radius: 10px;
+    padding: 16px 20px;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  .notice code { background: #fff; padding: 2px 6px; border-radius: 4px; }
+
+  .nav {
+    position: fixed;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 46px;
+    height: 46px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    border: 1px solid #d6dae1;
+    background: #fff;
+    color: #3b4a66;
+    box-shadow: 0 2px 8px rgba(16,24,40,.08);
+    cursor: pointer;
+    transition: background .15s, opacity .15s;
+  }
+  .nav:hover:not(:disabled) { background: #f0f3f8; }
+  .nav:disabled { opacity: .35; cursor: not-allowed; }
+  .nav.prev { left: 20px; }
+  .nav.next { right: 20px; }
+
+  @media (max-width: 640px) {
+    .grid { grid-template-columns: 1fr; }
+    h1 { font-size: 28px; }
+    .nav { width: 38px; height: 38px; }
+    .nav.prev { left: 6px; }
+    .nav.next { right: 6px; }
+  }
+</style>
+</head>
+<body>
+<header class="wrap">
+  <h1>Word List</h1>
+  <p class="hint">Haz clic en una palabra para escucharla. Toca la transcripción para editarla.</p>
+  <div class="toolbar">
+    <label class="voice">
+      <span>Voz</span>
+      <select id="voiceSelect"></select>
+    </label>
+  </div>
+  <div class="progress">
+    <span id="progressBar"></span>
+    <div class="page-dot" id="pageDot"></div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="grid" id="grid"></div>
+</main>
+
+<button class="nav prev" id="prev" title="Página anterior" aria-label="Página anterior">
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+</button>
+<button class="nav next" id="next" title="Página siguiente" aria-label="Página siguiente">
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+</button>
+
+<script>
+const PER_PAGE = 10;
+let words = [];
+let page = 1;
+
+const grid = document.getElementById('grid');
+const prevBtn = document.getElementById('prev');
+const nextBtn = document.getElementById('next');
+const pageDot = document.getElementById('pageDot');
+const progressBar = document.getElementById('progressBar');
+const voiceSelect = document.getElementById('voiceSelect');
+
+function makeEditable(item, key, placeholder, extraClass) {
+  const el = document.createElement('span');
+  el.className = 'pron' + (extraClass ? ' ' + extraClass : '');
+  el.contentEditable = 'true';
+  el.spellcheck = false;
+  el.title = 'Edita la transcripción';
+  el.dataset.placeholder = '/' + placeholder + '/';
+  el.textContent = item[key] || '';
+  el.addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); el.blur(); }
+  });
+  el.addEventListener('blur', () => {
+    const value = el.textContent.trim();
+    if (value !== (item[key] || '')) {
+      item[key] = value;
+      saveWords();
+    }
+  });
+  return el;
+}
+
+function totalPages() {
+  return Math.max(1, Math.ceil(words.length / PER_PAGE));
+}
+
+async function loadWords() {
+  try {
+    const res = await fetch('/api/words');
+    if (!res.ok) throw new Error(res.status);
+    words = await res.json();
+  } catch (e) {
+    grid.innerHTML = '<div class="notice">No se pudieron cargar las palabras. Ejecuta <code>node server.js</code> en la carpeta del proyecto y abre <code>http://localhost:3000</code>.</div>';
+    prevBtn.disabled = nextBtn.disabled = true;
+    return;
+  }
+  page = Math.min(page, totalPages());
+  render();
+}
+
+async function saveWords() {
+  await fetch('/api/words', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(words, null, 2)
+  });
+}
+
+function render() {
+  const start = (page - 1) * PER_PAGE;
+  const slice = words.slice(start, start + PER_PAGE);
+  grid.innerHTML = '';
+
+  slice.forEach((item, i) => {
+    const index = start + i;
+    const card = document.createElement('div');
+    card.className = 'card';
+
+    const num = document.createElement('div');
+    num.className = 'num';
+    num.textContent = String(index + 1).padStart(2, '0');
+
+    const btn = document.createElement('button');
+    btn.className = 'word';
+    btn.textContent = item.word;
+    btn.title = 'Escuchar pronunciación';
+    btn.onclick = () => speak(item.word, btn);
+
+    const line = document.createElement('div');
+    line.className = 'line';
+    line.append(
+      makeEditable(item, 'pron', 'AFS (inglés.com)', ''),
+      makeEditable(item, 'respelling', 'Respelling', 'alt')
+    );
+
+    card.append(num, btn, line);
+    grid.appendChild(card);
+  });
+
+  const total = totalPages();
+  prevBtn.disabled = page <= 1;
+  nextBtn.disabled = page >= total;
+  const percent = page / total * 100;
+  progressBar.style.width = percent + '%';
+  pageDot.style.left = percent + '%';
+  pageDot.title = `Página ${page} de ${total}`;
+}
+
+let voice = null;
+
+function englishVoices() {
+  return speechSynthesis.getVoices().filter(v => v.lang.startsWith('en'));
+}
+
+function rankVoice(v) {
+  if (/Natural/i.test(v.name)) return 0;
+  if (/Google/i.test(v.name)) return 1;
+  if (/en-US/i.test(v.lang)) return 2;
+  return 3;
+}
+
+function fillVoices() {
+  const voices = englishVoices().sort((a, b) => rankVoice(a) - rankVoice(b));
+  const saved = localStorage.getItem('voiceName');
+  voiceSelect.innerHTML = '';
+  voices.forEach(v => {
+    const opt = document.createElement('option');
+    opt.value = v.name;
+    opt.textContent = `${v.name} (${v.lang})`;
+    voiceSelect.appendChild(opt);
+  });
+  if (!voices.length) {
+    voiceSelect.innerHTML = '<option>Sin voces en inglés</option>';
+    return;
+  }
+  voiceSelect.value = voices.some(v => v.name === saved) ? saved : voices[0].name;
+}
+
+function currentVoice() {
+  return englishVoices().find(v => v.name === voiceSelect.value) || null;
+}
+
+speechSynthesis.onvoiceschanged = fillVoices;
+voiceSelect.addEventListener('change', () => localStorage.setItem('voiceName', voiceSelect.value));
+fillVoices();
+
+function speak(word, btn) {
+  const u = new SpeechSynthesisUtterance(word);
+  u.lang = 'en-US';
+  u.rate = 0.9;
+  const voice = currentVoice();
+  if (voice) u.voice = voice;
+  const done = () => btn.classList.remove('playing');
+  u.onstart = () => btn.classList.add('playing');
+  u.onend = done;
+  u.onerror = done;
+  speechSynthesis.cancel();
+  speechSynthesis.speak(u);
+}
+
+prevBtn.onclick = () => { if (page > 1) { page--; render(); } };
+nextBtn.onclick = () => { if (page < totalPages()) { page++; render(); } };
+let dragging = false;
+let dragMoved = false;
+let dragStartX = 0;
+
+function pageFromPointer(clientX) {
+  const rect = pageDot.parentElement.getBoundingClientRect();
+  const fraction = Math.min(1, Math.max(0, (clientX - rect.left) / rect.width));
+  return Math.min(totalPages(), Math.max(1, Math.round(fraction * totalPages())));
+}
+
+pageDot.addEventListener('pointerdown', e => {
+  dragging = true;
+  dragMoved = false;
+  dragStartX = e.clientX;
+  pageDot.classList.add('dragging');
+  pageDot.setPointerCapture(e.pointerId);
+});
+
+pageDot.addEventListener('pointermove', e => {
+  if (!dragging) return;
+  if (Math.abs(e.clientX - dragStartX) > 3) dragMoved = true;
+  if (!dragMoved) return;
+  const newPage = pageFromPointer(e.clientX);
+  if (newPage !== page) {
+    page = newPage;
+    render();
+  }
+});
+
+pageDot.addEventListener('pointerup', () => {
+  if (!dragging) return;
+  dragging = false;
+  pageDot.classList.remove('dragging');
+  if (!dragMoved) {
+    page = page >= totalPages() ? 1 : page + 1;
+    render();
+  }
+});
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowLeft') prevBtn.click();
+  if (e.key === 'ArrowRight') nextBtn.click();
+});
+
+loadWords();
+</script>
+</body>
+</html>

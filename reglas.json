@@ -1,0 +1,13 @@
+{
+  "formato_pronunciacion": "AFS",
+  "nombre": "Alfabeto Fonético Simplificado (AFS) de inglés.com",
+  "fuente": "https://www.ingles.com/pronunciacion/<palabra>",
+  "descripcion": "Usamos el AFS real de inglés.com. Las transcripciones no deben ser propias ni estar en IPA ni en respelling inventado. Aplica a las palabras del PDF y a todas las que se agreguen después.",
+  "reglas": [
+    "Para cada palabra nueva, consultar https://www.ingles.com/pronunciacion/<palabra> y copiar la transcripción AFS de Estados Unidos (EUA), que es la primera que aparece.",
+    "Usar letras de los abecedarios inglés y español (por ejemplo: leyk, daw-tuh).",
+    "Separar las sílabas con guion (-).",
+    "Marcar la sílaba de mayor énfasis en MAYÚSCULAS (en inglés.com aparece en negrita).",
+    "Ejemplo: breakfast -> BREHK-fihst"
+  ]
+}
