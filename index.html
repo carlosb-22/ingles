@@ -123,7 +123,19 @@
     min-width: 40px;
   }
   .pron.alt { display: block; width: max-content; margin-top: 4px; font-size: 15px; color: #a9aeb7; }
+  .pron.custom {
+    position: absolute;
+    right: 20px;
+    top: 50%;
+    transform: translateY(-50%);
+    margin-left: 0;
+    font-size: 19px;
+    color: #7c828c;
+    text-align: right;
+  }
   .pron:hover { border-color: #e2e5ea; }
+  .pron.readonly { cursor: default; }
+  .pron.readonly:hover { border-color: transparent; }
   .pron:focus { background: #eef3fd; border-color: #3b6fd8; color: #14161a; }
   .pron:empty::before { content: attr(data-placeholder); color: #c0c5cd; }
 
@@ -210,14 +222,18 @@ const pageDot = document.getElementById('pageDot');
 const progressBar = document.getElementById('progressBar');
 const voiceSelect = document.getElementById('voiceSelect');
 
-function makeEditable(item, key, placeholder, extraClass) {
+function makeEditable(item, key, placeholder, extraClass, editable = true) {
   const el = document.createElement('span');
   el.className = 'pron' + (extraClass ? ' ' + extraClass : '');
+  el.dataset.placeholder = '/' + placeholder + '/';
+  el.textContent = item[key] || '';
+  if (!editable) {
+    el.classList.add('readonly');
+    return el;
+  }
   el.contentEditable = 'true';
   el.spellcheck = false;
   el.title = 'Edita la transcripción';
-  el.dataset.placeholder = '/' + placeholder + '/';
-  el.textContent = item[key] || '';
   el.addEventListener('keydown', e => {
     if (e.key === 'Enter') { e.preventDefault(); el.blur(); }
   });
@@ -304,11 +320,13 @@ function render() {
     const line = document.createElement('div');
     line.className = 'line';
     line.append(
-      makeEditable(item, 'pron', 'AFS (inglés.com)', ''),
-      makeEditable(item, 'respelling', 'Respelling', 'alt')
+      makeEditable(item, 'pron', 'AFS (inglés.com)', '', false),
+      makeEditable(item, 'respelling', 'Respelling', 'alt', false)
     );
 
-    card.append(num, btn, line);
+    const custom = makeEditable(item, 'custom', 'Mi versión', 'custom');
+
+    card.append(num, btn, line, custom);
     grid.appendChild(card);
   });
 
