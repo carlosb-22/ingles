@@ -239,26 +239,79 @@ function totalPages() {
   return Math.max(1, Math.ceil(words.length / PER_PAGE));
 }
 
-let serverMode = false;
+const TURSO_URL = 'https://words-cbuezo20.aws-us-west-2.turso.io';
+const serverMode = ['localhost', '127.0.0.1'].includes(location.hostname);
+
+function tursoArg(value) {
+  if (value === null || value === undefined) return { type: 'null' };
+  return { type: 'text', value: String(value) };
+}
+
+function tursoExec(sql, args) {
+  const stmt = { sql };
+  if (args) stmt.args = args;
+  return { type: 'execute', stmt };
+}
+
+async function tursoPipeline(requests) {
+  const res = await fetch(TURSO_URL + '/v2/pipeline', {
+    method: 'POST',
+    headers: {
+      Authorization: 'Bearer ' + localStorage.getItem('tursoToken'),
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({ requests: [...requests, { type: 'close' }] })
+  });
+  if (!res.ok) throw new Error('Turso respondió ' + res.status);
+  const data = await res.json();
+  const failed = data.results.find(r => r.type === 'error');
+  if (failed) throw new Error(failed.error.message);
+  return data.results;
+}
+
+async function loadFromTurso() {
+  if (!localStorage.getItem('tursoToken')) {
+    const token = prompt('Pega el token de Turso (se guarda solo en este navegador):');
+    if (!token) throw new Error('Sin token de Turso');
+    localStorage.setItem('tursoToken', token.trim());
+  }
+  const results = await tursoPipeline([
+    tursoExec('SELECT word, pron, respelling, custom FROM words ORDER BY position')
+  ]);
+  return results[0].response.result.rows.map(row => ({
+    word: row[0].value,
+    pron: row[1].value ?? '',
+    respelling: row[2].value ?? '',
+    custom: row[3].value ?? ''
+  }));
+}
+
+async function saveToTurso() {
+  const requests = [tursoExec('BEGIN'), tursoExec('DELETE FROM words')];
+  words.forEach((w, i) => {
+    requests.push(tursoExec(
+      'INSERT INTO words (position, word, pron, respelling, custom) VALUES (?, ?, ?, ?, ?)',
+      [{ type: 'integer', value: String(i + 1) }, tursoArg(w.word), tursoArg(w.pron), tursoArg(w.respelling), tursoArg(w.custom)]
+    ));
+  });
+  requests.push(tursoExec('COMMIT'));
+  await tursoPipeline(requests);
+}
 
 async function loadWords() {
   try {
-    const res = await fetch('/api/words');
-    if (!res.ok) throw new Error(res.status);
-    words = await res.json();
-    serverMode = true;
-  } catch (e) {
-    try {
-      const res = await fetch('words.json');
+    if (serverMode) {
+      const res = await fetch('/api/words');
       if (!res.ok) throw new Error(res.status);
       words = await res.json();
-      const local = localStorage.getItem('words');
-      if (local) words = JSON.parse(local);
-    } catch (err) {
-      grid.innerHTML = '<div class="notice">No se pudieron cargar las palabras. Revisa que <code>words.json</code> esté en la misma carpeta que esta página.</div>';
-      prevBtn.disabled = nextBtn.disabled = true;
-      return;
+    } else {
+      words = await loadFromTurso();
     }
+  } catch (e) {
+    grid.innerHTML = '<div class="notice">No se pudieron cargar las palabras desde Turso. Revisa el token e intenta de nuevo recargando la página.</div>';
+    prevBtn.disabled = nextBtn.disabled = true;
+    if (!serverMode) localStorage.removeItem('tursoToken');
+    return;
   }
   page = Math.min(page, totalPages());
   render();
@@ -273,7 +326,7 @@ async function saveWords() {
     });
     return;
   }
-  localStorage.setItem('words', JSON.stringify(words));
+  await saveToTurso();
 }
 
 
