@@ -240,6 +240,7 @@ function totalPages() {
 }
 
 const TURSO_URL = 'https://words-cbuezo20.aws-us-west-2.turso.io';
+const TURSO_TOKEN = 'eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCJ9.eyJhIjoicnciLCJpYXQiOjE3OTYwMTM0ODcsImlkIjoiMDFhMjJhYmQtZTkwMS03NDY2LThmNDUtMzFkZGQwMGUwYzIyIiwia2lkIjoicE9rbTZ6TlNDLWFhQzRBcnltUm4tR2dCcFhFanFxa3ZHbDJNZmlpVGRlRSIsInJpZCI6IjFlOGVkMzBiLTg2MTMtNDJmNC1hODA0LTdjZGY2OGY1YTE5NiJ9.NLVhrlx1KjDJmjaHS4uCedH8aXm5Xveb1K8308eDBybdVkf06ckY1NDx8WjnDhOsLEymJ160CEBOJ-fU9-vcAQ';
 const serverMode = ['localhost', '127.0.0.1'].includes(location.hostname);
 
 function tursoArg(value) {
@@ -257,7 +258,7 @@ async function tursoPipeline(requests) {
   const res = await fetch(TURSO_URL + '/v2/pipeline', {
     method: 'POST',
     headers: {
-      Authorization: 'Bearer ' + localStorage.getItem('tursoToken'),
+      Authorization: 'Bearer ' + TURSO_TOKEN,
       'Content-Type': 'application/json'
     },
     body: JSON.stringify({ requests: [...requests, { type: 'close' }] })
@@ -270,11 +271,6 @@ async function tursoPipeline(requests) {
 }
 
 async function loadFromTurso() {
-  if (!localStorage.getItem('tursoToken')) {
-    const token = prompt('Pega el token de Turso (se guarda solo en este navegador):');
-    if (!token) throw new Error('Sin token de Turso');
-    localStorage.setItem('tursoToken', token.trim());
-  }
   const results = await tursoPipeline([
     tursoExec('SELECT word, pron, respelling, custom FROM words ORDER BY position')
   ]);
@@ -308,9 +304,8 @@ async function loadWords() {
       words = await loadFromTurso();
     }
   } catch (e) {
-    grid.innerHTML = '<div class="notice">No se pudieron cargar las palabras desde Turso. Revisa el token e intenta de nuevo recargando la página.</div>';
+    grid.innerHTML = '<div class="notice">No se pudieron cargar las palabras desde Turso. Recarga la página para intentar de nuevo.</div>';
     prevBtn.disabled = nextBtn.disabled = true;
-    if (!serverMode) localStorage.removeItem('tursoToken');
     return;
   }
   page = Math.min(page, totalPages());
