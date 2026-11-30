@@ -40,17 +40,6 @@
   .page-dot.dragging { transition: none; cursor: grabbing; }
 
   .toolbar { display: flex; justify-content: flex-end; align-items: center; gap: 16px; margin-top: 14px; }
-  .tool-btn {
-    font: inherit;
-    font-size: 13px;
-    padding: 7px 12px;
-    border-radius: 8px;
-    border: 1px solid #d6dae1;
-    background: #fff;
-    color: #3b4a66;
-    cursor: pointer;
-  }
-  .tool-btn:hover { background: #f5f6f8; }
   .voice { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #5b6270; }
   .voice select {
     font: inherit;
@@ -187,7 +176,6 @@
   <h1>Word List</h1>
   <p class="hint">Haz clic en una palabra para escucharla. Toca la transcripción para editarla.</p>
   <div class="toolbar">
-    <button class="tool-btn" id="exportBtn">Descargar words.json</button>
     <label class="voice">
       <span>Voz</span>
       <select id="voiceSelect"></select>
@@ -288,14 +276,6 @@ async function saveWords() {
   localStorage.setItem('words', JSON.stringify(words));
 }
 
-function exportWords() {
-  const blob = new Blob([JSON.stringify(words, null, 2) + '\n'], { type: 'application/json' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = 'words.json';
-  a.click();
-  URL.revokeObjectURL(a.href);
-}
 
 function render() {
   const start = (page - 1) * PER_PAGE;
@@ -375,7 +355,6 @@ function currentVoice() {
 
 speechSynthesis.onvoiceschanged = fillVoices;
 voiceSelect.addEventListener('change', () => localStorage.setItem('voiceName', voiceSelect.value));
-document.getElementById('exportBtn').addEventListener('click', exportWords);
 fillVoices();
 
 function speak(word, btn) {
